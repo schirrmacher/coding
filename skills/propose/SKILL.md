@@ -31,7 +31,7 @@ If the phrasing is ambiguous, pick the matching mode; don't ask unless the modes
 
 ## When to Use
 
-1. **Manual invocation**: user types `/propose <design question>`
+1. **Manual invocation**: user types `/p <design question>`, `/prop <design question>`, or `/propose <design question>`
 2. **Pre-implementation**: "what's the best way to..." or "how should I design..."
 3. **Naming**: "what should we call this" or "propose a name for…"
 4. **Architecture**: "how should this be structured" or "where should X live"
