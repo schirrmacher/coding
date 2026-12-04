@@ -36,6 +36,24 @@ install: all
 	@echo "install complete (aliases and wrappers apply to new shells)"
 
 install-skills:
+# Worktrees share a common Git directory, so their old skill links belong to us too.
+	@repo_common_dir=$$(git rev-parse --path-format=absolute --git-common-dir); \
+	for skill_dir in $(SHARED_SKILL_DIRS) $(OPENCODE_SKILLS_DIR); do \
+		legacy_skill="$$skill_dir/create-mr"; \
+		[ -L "$$legacy_skill" ] || continue; \
+		legacy_target=$$(readlink "$$legacy_skill"); \
+		case "$$legacy_target" in \
+			/*/skills/create-mr) ;; \
+			*) continue ;; \
+		esac; \
+		legacy_repo=$${legacy_target%/skills/create-mr}; \
+		legacy_common_dir=$$(git -C "$$legacy_repo" rev-parse \
+			--path-format=absolute --git-common-dir 2>/dev/null); \
+		[ -n "$$repo_common_dir" ] || continue; \
+		[ "$$legacy_common_dir" = "$$repo_common_dir" ] || continue; \
+		rm -f "$$legacy_skill"; \
+		echo "removed retired $$legacy_skill"; \
+	done
 	@for skill_dir in $(SHARED_SKILL_DIRS); do \
 		mkdir -p "$$skill_dir"; \
 		for name in $(SKILL_NAMES); do \
@@ -56,6 +74,12 @@ install-skills:
 # Command copies make skills visible in OpenCode's default slash autocomplete.
 install-opencode-commands:
 	@mkdir -p "$(OPENCODE_COMMANDS_DIR)"
+	@legacy_command="$(OPENCODE_COMMANDS_DIR)/create-mr.md"; \
+	if [ -f "$$legacy_command" ] && [ ! -L "$$legacy_command" ] \
+		&& grep -qF '$(OPENCODE_COMMAND_MARKER)' "$$legacy_command"; then \
+		rm -f "$$legacy_command"; \
+		echo "removed retired $$legacy_command"; \
+	fi
 	@set -e; for name in $(SKILL_NAMES); do \
 		skill_file="$(CURDIR)/skills/$$name/SKILL.md"; \
 		command_file="$(OPENCODE_COMMANDS_DIR)/$$name.md"; \
