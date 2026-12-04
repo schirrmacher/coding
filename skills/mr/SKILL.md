@@ -1,9 +1,9 @@
 ---
-name: create-mr
+name: mr
 description: Create one pull or merge request, or an approved chain of them, from selected changes using GitHub CLI or GitLab CLI when available. Use when asked to open, create, or split pull requests or merge requests.
 ---
 
-# Create MR
+# MR
 
 Create reviewable pull requests on GitHub or merge requests on GitLab. Use the
 `change-summary` skill for every title and description.
@@ -99,19 +99,28 @@ If creation fails after a possibly successful network request, query again befor
 retrying. If a chain stops partway through, leave successful requests intact and
 report exactly which parts remain.
 
-Summarize the complete submitted change in one crisp sentence. Return that sentence
-followed by every request in chain order twice:
+## Summarize the Submission
 
-1. A Markdown list of clickable titles, including each request's `Part X of N`
-   position and target branch
-2. A `For Slack:` section containing a fenced `text` block that can be copied
-   directly into Slack. Repeat the summary sentence as its first line, followed by
-   a blank line and the request links.
-
-Format each line in the Slack block as:
+Return one crisp headline describing the submitted changes, followed by every
+successful request in dependency order. Use this format, without a code fence:
 
 ```text
-<one-sentence summary>
+<crisp headline describing the overall changes>
 
-• <URL|Part X of N: title> → `target-branch`
+1 <repo>: <request title>
+<URL>
+
+2 <repo>: <request title>
+<URL>
 ```
+
+Number requests consecutively, starting at 1 even for a single request. Use each
+request's repository name, actual title, and URL. Repeat the repository name when
+multiple requests belong to the same repository. Put each URL on its own line and
+leave a blank line between entries.
+
+Use a bare headline without a `Title:` prefix. Do not add a Slack block, a duplicate
+summary, target branches, or part markers to this list. Keep the `Part X of N`
+markers in request descriptions. If creation is incomplete, list successful
+requests and briefly explain which parts remain; if none succeeded, report the
+failure without inventing entries.
