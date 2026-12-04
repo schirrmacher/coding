@@ -1,6 +1,6 @@
 ---
 name: readable
-description: Improve code readability by flattening nesting, extracting inline complexity, clarifying names, and ordering code by importance. Group enum-like declarations logically and keep each case's implementation in a distinct block.
+description: Improve code readability through clearer control flow, names, grouping, comments, and ordering. Use when asked to refactor code for clarity while preserving behavior.
 triggers:
   - phrase: "/readable"
   - phrase: "improve readability"
@@ -12,545 +12,357 @@ triggers:
 
 # Readable
 
-Code clarity framework.
+Improve the requested code in place and give the user a brief report of the changes and validation.
 
-## Purpose
+## Context
 
-Improve the **readability** of the code specified by `$ARGUMENTS`. Apply eight targeted transformations that make code easier to scan, understand, and maintain:
+- Use the file, snippet, or code reference supplied in Additional Focus and the conversation
+- Read surrounding code for naming conventions, dependencies, and execution semantics
+- Treat the examples as language-neutral pseudocode; use the target language's syntax when editing
 
-- **Flatten nesting**: guard clauses and early exits first, main logic at one indent level
-- **Extract inline complexity**: move complex inline data structures and closures into named variables or functions
-- **Rename for clarity**: names must be understandable in their surrounding context
-- **Group by cohesion**: cluster related lines together, separate groups with blank lines
-- **Comment only the why**: only when the reason cannot be expressed as code
-- **Organize enum-like declarations**: group related types or cases and order them by domain importance
-- **Separate case implementations**: keep each case's behavior in one clear, contiguous branch
-- **Order deliberately**: arrange code by what the reader needs to understand first
+## Readability Protocol
 
-## When to Use
+- CRITICAL: Preserve behavior, including values, conditions, evaluation order, side effects, branch precedence, and fallback behavior
+- Preserve public contracts, serialized values, and observable declaration or iteration order, because callers can depend on them
+- Keep edits within the requested scope, because unrelated cleanup makes the intended change harder to review
+- Prefer the smallest clarifying change, because unnecessary helpers and comments add reading effort
 
-1. **Manual invocation**: user types `/readable <file|code-target>`
-2. **Post-implementation**: user asks to "clean up" or "make this more readable"
-3. **Proactive**: user says "flatten nesting", "refactor for clarity", or "improve readability"
+## Your Task
 
-## What It Produces
+### 1. Inspect
 
-In-place edits that preserve identical behavior:
+- Read the target and its surrounding code before editing, because local conventions and dependencies constrain safe changes
+- Identify the specific obstacles to following the code, because applying every transformation mechanically can reduce clarity
 
-| Before | After |
-|---|---|
-| brief description of how the code was | what changed |
+### 2. Transform
 
-## Workflow
+Apply the relevant transformations below. Keep their changes consistent with the Readability Protocol.
 
-### Step 1: Flatten Nesting
+#### Flatten Nesting
 
-- Find any branch whose body exits the surrounding scope (`return`, `continue`, `break`, `throw`, `panic`) regardless of the construct it lives in (`if`, `match`/`switch` arm, `case`, `try/catch`, destructure-with-fallback)
-- Lift each terminating branch to a flat guard clause at the base indent of its scope, even when it means inverting a `match` or `switch` into an `if let` / early-exit form
-- Test: if you delete the main body after the branch, does the branch still make sense on its own? If yes, it's a guard. Lift it
-- Keep main logic at a single indent level
+- Lift terminating branches into guard clauses, because that keeps the main path at the base indentation level
+- Check match arms and destructuring fallbacks as well as ordinary branches, because a substantive exit arm can hide control flow inside a value binding
+- Keep required work inside its guard before the exit, because lifting the exit alone can skip side effects
 
-### Step 2: Extract Inline Complexity
+<example>
 
-- Find complex inline data structures, closures, and deeply nested object literals passed as arguments
-- Pull them into named variables or functions above the call
-- Prefer a named local over a single-use helper. Promote to a function only when there's a second call site, the name needs to appear in stack traces, or inlining would re-nest the caller
-- Make the call site scannable at a glance
+Bad (rejected):
 
-### Step 3: Rename for Clarity
-
-- Find single-letter, abbreviated, or ambiguous names
-- Rename to be understandable in context
-- Match the abstraction level of the surrounding code
-
-### Step 4: Group by Cohesion
-
-- Cluster related lines together
-- Separate groups with blank lines
-- Add a short comment above a group only if its purpose is not obvious from the code
-
-### Step 5: Comment Only the Why
-
-- Remove comments that restate the code
-- Add comments only when the reason cannot be expressed as code
-- Never add comments that reference this conversation or the changes being made
-
-### Step 6: Organize Enum-like Declarations
-
-- Group related enum members, union variants, and lists of types or cases together, using blank lines to separate groups
-- Order groups and their members by domain importance: core cases first, supporting and exceptional cases later
-- Infer importance from domain meaning and surrounding code, rather than sorting alphabetically
-- Preserve numeric values, serialization, iteration order, and execution precedence. If declaration order affects behavior, retain the required order
-
-### Step 7: Separate Case Implementations
-
-- Find case-specific logic scattered across repeated checks or interleaved with other cases
-- Consolidate each case's implementation into one contiguous, visibly distinct branch
-- Prefer early-return branches when they keep each case self-contained; otherwise use explicit `if/else` or `match/switch` structures
-- Put genuinely shared work before or after case handling only when execution order permits. Do not introduce an early return that skips shared work
-- Preserve condition evaluation, branch precedence, side-effect order, and fallback behavior. Do not turn independent conditions into mutually exclusive cases
-
-### Step 8: Order Deliberately
-
-Apply as the final step after all other changes:
-
-- **Critical configuration and variables**: at the top
-- **Core purpose**: the most interesting or important part next, not boilerplate or helpers
-- **Supporting details**: utilities and edge cases last
-- **Cohesion groups**: in logical reading order
-
-## Principles
-
-1. **Preserve behavior**: flatten, extract, rename, group, comment, reorder, and restructure case handling without changing values, conditions, or observable execution order
-2. **Verify identical behavior**: mentally confirm nothing changes functionally
-3. **No conversation references**: never add comments about the refactoring itself
-4. **Why over what**: explain design decisions, not code mechanics
-
-## Examples
-
-### Flatten nesting
-
-Bad:
-
-```
-process(order)
-  if order exists
-    if order.items not empty
-      if order.status is pending
-        total = calculateTotal(order.items)
-        charge(order.customer, total)
-        return order
-      else
-        throw 'already processed'
-    else
-      throw 'no items'
-  else
-    throw 'no order'
+```text
+value = match result {
+  Success(value) {
+    value
+  }
+  Failure(error) {
+    log(error)
+    return Failed
+  }
+}
+process(value)
 ```
 
 Good:
 
-```
-process(order)
-  if not order          -> throw 'no order'
-  if items empty        -> throw 'no items'
-  if status not pending -> throw 'already processed'
+```text
+if result is Failure(error) {
+  log(error)
+  return Failed
+}
 
-  total = calculateTotal(order.items)
-  charge(order.customer, total)
-  return order
-```
-
-### Flatten nesting: terminating match/switch arms
-
-Bad: the failure arm is a mini state machine buried inside a value-binding match; the success arm is trivial. The reader has to parse both arms to see the control flow:
-
-```
-validated = match result:
-  success(value) -> value
-  failure(detail) ->
-    state.retries += 1
-    if state.retries > maxRetries
-      throw 'retries exhausted'
-    state.messages.push(retryPrompt(detail))
-    emit(turnEnd)
-    continue
+value = result.value
+process(value)
 ```
 
-Good: the terminating arm becomes a flat guard; the happy path falls through at base indent:
+</example>
 
-```
-if result is failure(detail)
-  state.retries += 1
-  if state.retries > maxRetries -> throw 'retries exhausted'
+#### Extract Inline Complexity
 
-  state.messages.push(retryPrompt(detail))
-  emit(turnEnd)
-  continue
+- Name inline literals, nested structures, or closures when they obscure the surrounding call, because separating construction from use makes the call easier to scan
+- Prefer a local variable for a value used once, because it names the value without adding another place to navigate
+- Use a helper when it is reused, needs a name in stack traces, or prevents renewed nesting; otherwise keep cohesive construction close to use
 
-validated = result.value
-```
+<example>
 
-The tell for this transform: one arm is trivial (just binds the value), the other is substantive with its own branching and exits. The match is disguised control flow. Lift the substantive arm to a guard.
+Bad (rejected):
 
-### Rename for clarity
-
-Bad:
-
-```
-calc(d, r, t)
-  v = d.filter(x => x.a > t)
-  return v.reduce((s, x) => s + x.a * r, 0)
-```
-
-Good:
-
-```
-discountedTotal(orders, rate, minAmount)
-  eligible = orders.filter(o => o.amount > minAmount)
-  return eligible.reduce((sum, o) => sum + o.amount * rate, 0)
-```
-
-### Extract inline complexity: inline literal arguments
-
-Bad: the inline literal pushes the call apart vertically; the reader has to scan 7 lines to see what `emit` is being called with:
-
-```
+```text
 emit(
   runtime,
-  spec,
   {
-    kind: 'agentEnd',
+    kind: AgentEnd,
     turns: state.turn,
-    status: 'completed',
-  },
-)
-```
-
-Good: name the constructed value, then pass the name. The call collapses to one scannable line; the literal's meaning is carried by the variable name:
-
-```
-agentEnd = {
-  kind: 'agentEnd',
-  turns: state.turn,
-  status: 'completed',
-}
-
-emit(runtime, spec, agentEnd)
-```
-
-Applies whenever a function call's arguments span multiple lines purely because of an inline literal, even a small one. The indented block inside a call is an anonymous value; giving it a name splits "what is this value" from "what do we do with it."
-
-### Extract inline complexity
-
-Bad: data structure and closure inline obscure the call:
-
-```
-schedule({
-  task: 'sync',
-  retries: 3,
-  backoff: { initial: 100, max: 5000, factor: 2 },
-  onFailure: (err, ctx) => {
-    log(err)
-    if ctx.attempt < 3
-      ctx.retry()
-    else
-      alert(ctx.task, err)
+    status: Completed
   }
-})
-```
-
-Good: named variable and function make the call scannable:
-
-```
-retryPolicy = { initial: 100, max: 5000, factor: 2 }
-
-syncJob = {
-  task: 'sync',
-  retries: 3,
-  backoff: retryPolicy,
-  onFailure: retryOrAlert
-}
-
-schedule(syncJob)
-
-retryOrAlert(err, ctx)
-  log(err)
-  if ctx.attempt < 3 -> ctx.retry()
-  else               -> alert(ctx.task, err)
-```
-
-### Extract deeply nested object literals
-
-Bad: nested JSON built inline inside a function call:
-
-```
-createClient(
-  buildConfig({
-    auth: {
-      provider: 'oauth',
-      credentials: {
-        clientId: env.CLIENT_ID,
-        clientSecret: env.CLIENT_SECRET,
-        scopes: ['read', 'write', 'admin']
-      },
-      refresh: { enabled: true, interval: 3600 }
-    },
-    retry: { attempts: 3, backoff: { base: 100, max: 5000 } }
-  })
 )
 ```
 
-Good: each concern extracted into a named variable:
+Good:
 
-```
-scopes = ['read', 'write', 'admin']
-
-credentials = {
-  clientId: env.CLIENT_ID,
-  clientSecret: env.CLIENT_SECRET,
-  scopes: scopes
+```text
+agentEnd = {
+  kind: AgentEnd,
+  turns: state.turn,
+  status: Completed
 }
 
-authConfig = {
-  provider: 'oauth',
-  credentials: credentials,
-  refresh: { enabled: true, interval: 3600 }
+emit(runtime, agentEnd)
+```
+
+</example>
+
+#### Rename for Clarity
+
+- Replace ambiguous names with names that explain their role in context
+- Match the surrounding vocabulary and abstraction level, because readers carry those meanings between nearby statements
+- Keep names concise where context already supplies meaning, because repeated context adds scanning effort
+
+<example>
+
+Bad (rejected):
+
+```text
+fn calc(xs, r) {
+  n = 0
+  for x in xs {
+    n += x.price * r
+  }
+  return n
+}
+```
+
+Good:
+
+```text
+fn convertedTotal(items, exchangeRate) {
+  total = 0
+  for item in items {
+    total += item.price * exchangeRate
+  }
+  return total
+}
+```
+
+</example>
+
+#### Group by Cohesion
+
+- Keep related statements together and use blank lines between signature, preparation, decision, and action, because each is a distinct reading step
+- Separate long multiline signatures from their bodies and substantial expressions from following control flow, because dense preparation can hide the next decision
+- Separate completed guards from subsequent work and keep compact actions together, because spacing every statement fragments the flow
+
+<example>
+
+Bad (rejected):
+
+```text
+fn selectTool(
+  tools,
+  requestedName
+) {
+  tool = tools
+    .available()
+    .findByName(requestedName)
+  if tool is missing {
+    return Unavailable
+  }
+  recordSelection(tool)
+  return tool
+}
+```
+
+Good:
+
+```text
+fn selectTool(
+  tools,
+  requestedName
+) {
+
+  tool = tools
+    .available()
+    .findByName(requestedName)
+
+  if tool is missing {
+    return Unavailable
+  }
+
+  recordSelection(tool)
+  return tool
+}
+```
+
+</example>
+
+#### Keep Only Informative Comments
+
+- Default to no comments. Keep a comment only when removing it would lose useful information that cannot readily be derived from the code.
+- Delete restatements, obvious explanations, decorative dividers, and conversation or edit history, because they add reading effort without information
+- Ground retained comments in verified context and keep them concise. NEVER invent a rationale to rescue a redundant comment, because that gives future readers false information.
+- Preserve required documentation, legal notices, and functional directives, because their obligations or effects extend beyond explaining code
+
+Apply the same usefulness test to reasons, warnings, references, and API documentation. Judge API information from the caller's perspective, because callers need not know the implementation.
+
+<example>
+
+Here, the provider documentation establishes a limit of 100 items per request.
+
+Bad (rejected):
+
+```text
+// Split items into batches of 100.
+// The provider rejects requests containing more than 100 items.
+for batch in items.chunks(100) {
+  send(batch)
+}
+```
+
+Good:
+
+```text
+// The provider rejects requests containing more than 100 items.
+for batch in items.chunks(100) {
+  send(batch)
+}
+```
+
+</example>
+
+#### Organize Enum-Like Declarations
+
+- Keep small enums compact, because blank lines can fragment a list that is already easy to scan
+- Group larger declarations when their members form meaningful categories, because those boundaries help readers find related cases
+- Order enum members, union variants, and lists of cases by domain meaning: core, supporting, then exceptional cases. Preserve observable ordering, because changing it can alter iteration, serialization, or precedence.
+
+<example>
+
+Bad (rejected):
+
+```text
+enum DocumentAction {
+  Save = 1
+  Publish = 2
+  Archive = 3
+  Rename = 5
+  Share = 8
+  Restore = 4
+  Duplicate = 6
+  Export = 9
+  Delete = 11
+  Update = 7
+  Unpublish = 10
+  Purge = 12
+}
+```
+
+Good:
+
+```text
+enum DocumentAction {
+  Save = 1
+  Update = 7
+  Rename = 5
+  Duplicate = 6
+
+  Publish = 2
+  Unpublish = 10
+  Export = 9
+  Share = 8
+
+  Archive = 3
+  Restore = 4
+  Delete = 11
+  Purge = 12
+}
+```
+
+</example>
+
+#### Separate Case Implementations
+
+- Consolidate each case’s preparation and action when selection stays stable and moved locals are not needed afterward, because one branch then tells the whole case
+- Use early returns for independent cases and explicit branches for cases that rejoin, because shared work must remain reachable
+- Keep independent conditions independent, because combining them into exclusive branches can skip applicable actions
+
+<example>
+
+Bad (rejected):
+
+```text
+if mode == Publish {
+  payload = preparePublication(document)
+} else {
+  payload = preparePreview(document)
 }
 
-retryPolicy = { attempts: 3, backoff: { base: 100, max: 5000 } }
-
-config = buildConfig({ auth: authConfig, retry: retryPolicy })
-createClient(config)
+if mode == Publish {
+  send(payload)
+} else {
+  display(payload)
+}
+recordCompletion()
 ```
 
-### Group by cohesion
+Good:
 
-Bad: dense wall of loosely related lines:
+```text
+if mode == Publish {
+  payload = preparePublication(document)
+  send(payload)
+} else {
+  payload = preparePreview(document)
+  display(payload)
+}
 
-```
-initApp()
-  db = connectDB(config.db)
-  cache = createCache(config.cache)
-  logger = setupLogger(config.log)
-  router = createRouter()
-  router.use(authMiddleware)
-  router.use(rateLimiter)
-  router.mount('/users', userRoutes)
-  router.mount('/orders', orderRoutes)
-  server = createServer(router)
-  server.onError(logger.error)
-  server.listen(config.port)
-  logger.info('started on ' + config.port)
+recordCompletion()
 ```
 
-Good: grouped by concern with blank lines between:
+</example>
 
-```
-initApp()
-  db = connectDB(config.db)
-  cache = createCache(config.cache)
-  logger = setupLogger(config.log)
+#### Order Deliberately
 
-  router = createRouter()
-  router.use(authMiddleware)
-  router.use(rateLimiter)
-  router.mount('/users', userRoutes)
-  router.mount('/orders', orderRoutes)
+- Review ordering after the other transformations, because the final structure reveals which details belong together
+- Place essential configuration and construction before public operations, followed by internal helpers, because readers need context before implementation details
+- Arrange function bodies as configuration, guards, main work, and completion where dependencies permit, because readers can then follow the main path without jumping between concerns
 
-  server = createServer(router)
-  server.onError(logger.error)
-  server.listen(config.port)
-  logger.info('started on ' + config.port)
-```
+<example>
 
-### Comments
+Bad (rejected):
 
-Bad: restating the code:
+```text
+fn buildHeaders(token) {
+  return { authorization: token }
+}
 
-```
-// set status to active
-user.status = 'active'
+baseUrl = "/profiles"
+
+fn fetchProfile(id, token) {
+  return get(baseUrl + "/" + id, buildHeaders(token))
+}
 ```
 
-Good: explaining a non-obvious reason:
+Good:
 
-```
-// prefer reactivation over new account to retain history
-user.status = 'active'
-```
+```text
+baseUrl = "/profiles"
 
-### Organize enum-like declarations
+fn fetchProfile(id, token) {
+  return get(baseUrl + "/" + id, buildHeaders(token))
+}
 
-Bad: core actions, lifecycle actions, and the fallback are interleaved:
-
-```
-enum DocumentAction
-  Unknown = 0
-  Archive = 4
-  Publish = 2
-  Restore = 5
-  Save = 1
-  Export = 3
+fn buildHeaders(token) {
+  return { authorization: token }
+}
 ```
 
-Good: related actions are grouped, with core actions first and the fallback last:
+</example>
 
-```
-enum DocumentAction
-  Save = 1
-  Publish = 2
-  Export = 3
+### 3. Verify and Report
 
-  Archive = 4
-  Restore = 5
+- Review the diff against the Readability Protocol, because a clearer layout can still conceal a behavior change
+- Check names, grouping, and comments for consistency with the surrounding code
+- Run checks appropriate to the changes and state any gaps, because an unperformed check provides no evidence
+- Report in at most three bullets covering changes, validation, and limitations
 
-  Unknown = 0
-```
+## Additional Focus
 
-The explicit values stay unchanged. This reordering assumes declaration order is not observable through iteration or serialization.
-
-### Separate case implementations
-
-Bad: the reader must connect two distant checks to understand each case:
-
-```
-execute(command)
-  kind = command.kind
-  if kind == 'publish'
-    payload = preparePublication(command)
-  else if kind == 'preview'
-    payload = buildPreview(command)
-  else
-    throw 'unsupported command'
-
-  if kind == 'publish'
-    sendPublication(payload)
-    return 'published'
-  else
-    showPreview(payload)
-    return 'previewed'
-```
-
-Good: each case reads from preparation through completion in one block, with early returns keeping the branches flat:
-
-```
-execute(command)
-  kind = command.kind
-  if kind == 'publish'
-    payload = preparePublication(command)
-    sendPublication(payload)
-    return 'published'
-
-  if kind == 'preview'
-    payload = buildPreview(command)
-    showPreview(payload)
-    return 'previewed'
-
-  throw 'unsupported command'
-```
-
-When cases must rejoin for shared work, use an explicit `if/else` or `match/switch` with each case's implementation together in its branch.
-
-### Order deliberately
-
-Bad: file level: config buried, helpers before purpose, related pieces scattered:
-
-```
-delay(ms) -> ...
-
-class ProfileCache
-  get(id) -> ...
-  set(id, data) -> ...
-  invalidate(id) -> ...
-
-buildHeaders(token) -> ...
-
-RETRIES = 3
-BACKOFF = 100
-BASE_URL = '/api/v2'
-
-export fetchProfile(id, token) -> ...
-export updateProfile(id, data, token) -> ...
-
-formatProfile(raw) -> ...
-```
-
-Good: file level: config at top, then the interesting part, then supporting pieces grouped by what they support:
-
-```
-RETRIES = 3
-BACKOFF = 100
-BASE_URL = '/api/v2'
-
-export fetchProfile(id, token) -> ...
-export updateProfile(id, data, token) -> ...
-
-class ProfileCache
-  get(id) -> ...
-  set(id, data) -> ...
-  invalidate(id) -> ...
-
-formatProfile(raw) -> ...
-buildHeaders(token) -> ...
-delay(ms) -> ...
-```
-
-Bad: class level: internals before the interface, construction mixed with behavior:
-
-```
-class OrderProcessor
-  _validateItem(item) -> ...
-  _applyDiscount(item, code) -> ...
-
-  constructor(gateway, inventory)
-    this.gateway = gateway
-    this.inventory = inventory
-
-  _reserveStock(items) -> ...
-
-  submit(order) -> ...
-  cancel(orderId) -> ...
-```
-
-Good: class level: construction, then public interface, then internals:
-
-```
-class OrderProcessor
-  constructor(gateway, inventory)
-    this.gateway = gateway
-    this.inventory = inventory
-
-  submit(order) -> ...
-  cancel(orderId) -> ...
-
-  _validateItem(item) -> ...
-  _applyDiscount(item, code) -> ...
-  _reserveStock(items) -> ...
-```
-
-Bad: function level: concerns scattered, reader can't tell what matters:
-
-```
-deployService(service, env)
-  logDir = env.logDir or '/var/log'
-  ensureDir(logDir)
-  pidFile = logDir + '/' + service.name + '.pid'
-  if fileExists(pidFile) -> throw 'already running'
-  artifact = buildArtifact(service.source)
-  checksum = hash(artifact)
-  previous = getRunningChecksum(service.name)
-  if checksum == previous -> return 'no changes'
-  healthCheck = service.healthCheck or '/health'
-  timeout = env.timeout or 30
-  stopExisting(service.name)
-  instance = startInstance(artifact, env)
-  waitUntilHealthy(instance, healthCheck, timeout)
-  writePid(pidFile, instance.pid)
-  notifyTeam(service.name, checksum)
-  return instance
-```
-
-Good: function level: config, then guard rails, then the interesting part (build, deploy, verify):
-
-```
-deployService(service, env)
-  logDir = env.logDir or '/var/log'
-  healthCheck = service.healthCheck or '/health'
-  timeout = env.timeout or 30
-
-  pidFile = logDir + '/' + service.name + '.pid'
-  if fileExists(pidFile) -> throw 'already running'
-
-  artifact = buildArtifact(service.source)
-  checksum = hash(artifact)
-  if checksum == getRunningChecksum(service.name) -> return 'no changes'
-
-  stopExisting(service.name)
-  instance = startInstance(artifact, env)
-  waitUntilHealthy(instance, healthCheck, timeout)
-
-  writePid(pidFile, instance.pid)
-  notifyTeam(service.name, checksum)
-  return instance
-```
+$ARGUMENTS
