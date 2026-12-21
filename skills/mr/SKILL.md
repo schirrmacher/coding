@@ -59,6 +59,9 @@ Invoke `change-summary` separately for each part. Give it only that request's di
 the original target against Part 1, then the preceding branch against each later
 part. Do not describe cumulative changes from earlier parts.
 
+In `Purpose` and `What changed`, keep the bullets most relevant to reviewers,
+up to five per section.
+
 Use the generated heading as the request title. Use the generated `Purpose`, `What
 changed`, and `Examples` sections as the description, then append:
 
