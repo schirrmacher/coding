@@ -26,6 +26,7 @@ Restart OpenCode after running `make` so it reloads the links.
 | `/commit-name` | Generate a short commit message from current changes |
 | `/chunk [n]` | Split unstaged changes into balanced, dependency-ordered commits with passing tests |
 | `/mr`, `/pr` | Create pull or merge requests on GitHub or GitLab, with an optional approved chain |
+| `/ask` | Clarify requirements one question at a time and produce an implementation-ready plan |
 | `/p`, `/prop`, `/propose` | Present concrete design options for code APIs and architectures, or ranked naming candidates |
 | `/interface` | Format existing interface proposals as compact, indented type outlines |
 | `/mr-summary` | Generate a concise merge request summary with examples |
