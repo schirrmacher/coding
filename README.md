@@ -21,6 +21,7 @@ Restart OpenCode after running `make` so it reloads the links.
 | `/mature-logic` | Separation of concerns, correctness, edge cases |
 | `/mature-performance` | Efficiency, resource management, scalability |
 | `/mature-testing` | Public API coverage, behavior-driven tests, naming |
+| `/humanize` | Walk through code or changes and explain which names, patterns, and abstractions help or hinder understanding |
 | `/deepcopy` | Port a reference codebase into this project, tests-first |
 | `/deepspec` | Implement a specification (RFC/standard) into this project, conformance-first |
 | `/commit-name` | Generate a short commit message from current changes |
