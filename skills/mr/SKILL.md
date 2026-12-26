@@ -5,65 +5,57 @@ description: Create one pull or merge request, or an approved chain of them, fro
 
 # MR
 
-Create reviewable pull requests on GitHub or merge requests on GitLab. Use the
-`change-summary` skill for every title and description.
+Submit a single request or an approved chain on GitHub or GitLab.
 
-## Select the Changes
+## Context
 
-Determine what the user intends to submit from, in order:
+- Identify scope from the explicit request and conversation first
+- Next consult workspace context naming the task or target branch
+- Then inspect working-tree changes, the staged diff, and commits ahead of target
+- Check `git status`, relevant diffs, and `git log <target>..HEAD`
+- Ask if materially different scopes remain plausible
 
-1. Their explicit request and the current conversation
-2. Workspace context that names the target branch or task
-3. The working tree, staged diff, and commits ahead of the target branch
+### Target precedence
 
-Inspect `git status`, relevant diffs, and `git log <target>..HEAD`. Respect an
-explicit target branch. Otherwise use workspace context, the branch's configured
-merge base, or the remote's default branch, in that order.
+1. Explicit target branch
+2. Workspace context
+3. Configured merge base for the branch
+4. Remote's default branch
 
-Proceed when the intended changes and target are clear. Ask a concise question
-when materially different scopes remain plausible. Never include unrelated local
-changes merely because they are present.
+## Submission Protocol
 
-## Offer a Split
+- Proceed when the intended changes and target are clear
+- Preserve unrelated work and exclude it from the submission
+- Never discard changes or rewrite published commits to force a split
+- Explain unsafe splits and ask how to proceed
+- Use only supplied draft state, labels, reviewers, assignees, and issue links
 
-Treat changes as candidates for separate requests when they contain multiple
-independent features, fixes, migrations, or review concerns. Present the proposed
-parts in dependency order, with a short scope and target for each, then ask whether
-to create the chain. Do not split until the user agrees.
+## Your task
 
-If the user declines, create one request. If they agree, create a stacked chain:
+### 1. Offer a split
 
-- Part 1 targets the original target branch
-- Each later part targets the preceding part's branch
-- Each branch adds only its stated part on top of its target
+- Identify independent features, fixes, migrations, or review concerns
+- For a potential chain, show each scope and target in dependency order
+- Ask whether to create the chain and split only after agreement
+- Create a single request if the user declines
 
-Preserve unrelated work and published history. Do not discard changes or rewrite
-published commits to manufacture a split. If the current work cannot be separated
-safely, explain why and ask how the user wants to proceed.
+### 2. Prepare each branch
 
-## Prepare Each Part
+- Target the original branch for part one and the preceding branch thereafter
+- Verify each branch adds only its own changes relative to its target
+- Run relevant checks before publishing
+- Commit selected uncommitted changes in the repository's established style
+- Push each branch explicitly to the intended remote
 
-For every part:
+### 3. Write each title and description
 
-1. Confirm its branch contains only the intended changes relative to its target
-2. Run the relevant checks before publishing
-3. Commit any selected uncommitted changes in the repository's established style
-4. Push the branch explicitly to the intended remote
+- Invoke `change-summary` separately with only that part's diff from its target
+- Use the generated heading as the title
+- Use `Purpose`, `What changed`, and `Examples` as the description
+- Keep at most five reviewer-relevant bullets in each of the first two sections
+- Append the part marker below, including `Part 1 of 1` for a single request
 
-Respect user-provided draft state, labels, reviewers, assignees, and issue links.
-Do not add them by inference.
-
-## Write the Title and Description
-
-Invoke `change-summary` separately for each part. Give it only that request's diff:
-the original target against Part 1, then the preceding branch against each later
-part. Do not describe cumulative changes from earlier parts.
-
-In `Purpose` and `What changed`, keep the bullets most relevant to reviewers,
-up to five per section.
-
-Use the generated heading as the request title. Use the generated `Purpose`, `What
-changed`, and `Examples` sections as the description, then append:
+<example>
 
 ```markdown
 ### Change chain
@@ -71,41 +63,34 @@ changed`, and `Examples` sections as the description, then append:
 Part X of N
 ```
 
-Every description must contain the marker, including `Part 1 of 1` for a single
-request. Keep the title and description in a temporary file or otherwise pass them
-without shell interpolation that could execute their contents.
+</example>
 
-## Choose the Hosting CLI
+Keep titles and descriptions in temporary files or pass them without shell
+interpolation, because the shell could execute their contents.
 
-Detect the host from the selected Git remote, not from whichever executable happens
-to be installed:
+### 4. Choose the hosting CLI
 
-- For a GitHub remote, use `gh pr create`
-- For a GitLab remote, use `glab mr create`
+- Detect the host from the selected Git remote
+- Use `gh pr create` for GitHub or `glab mr create` for GitLab
+- Check the matching CLI exists and is authenticated
+- Consult its installed `--help` for the supported body-file option
+- Pass source, target, title, and description explicitly to avoid prompts
 
-Check that the matching CLI exists and is authenticated. Pass the source branch,
-target branch, title, and description explicitly so the command is non-interactive.
-Consult that installed version's `--help` for its supported body-file option rather
-than assuming flags shared by the other CLI.
+If the CLI or authentication is missing, keep the prepared text. Explain the
+prerequisite and give the next command. Install or authenticate only on request.
 
-If the matching CLI is absent or unauthenticated, do not install software or start
-an authentication flow without a request. Preserve the prepared title and
-description, explain the missing prerequisite, and give the user the next command.
+### 5. Create and verify in chain order
 
-## Create and Verify
+- Query open requests for the same source branch before creating each part
+- Query again after uncertain network results before retrying to avoid duplicates
+- Verify the title, source, target, and `Part X of N` marker after creation
+- Keep successful requests intact if a later part fails
 
-Create requests in chain order. Before creating one, query open requests for the
-same source branch so a retry cannot create a duplicate. After every creation,
-verify its title, source, target, and `Part X of N` marker.
+## Submission Summary
 
-If creation fails after a possibly successful network request, query again before
-retrying. If a chain stops partway through, leave successful requests intact and
-report exactly which parts remain.
+Use this format without a code fence.
 
-## Summarize the Submission
-
-Return one crisp headline describing the submitted changes, followed by every
-successful request in dependency order. Use this format, without a code fence:
+<example>
 
 ```text
 <crisp headline describing the overall changes>
@@ -117,13 +102,17 @@ successful request in dependency order. Use this format, without a code fence:
 <URL>
 ```
 
-Number requests consecutively, starting at 1 even for a single request. Use each
-request's repository name, actual title, and URL. Repeat the repository name when
-multiple requests belong to the same repository. Put each URL on its own line and
-leave a blank line between entries.
+</example>
 
-Use a bare headline without a `Title:` prefix. Do not add a Slack block, a duplicate
-summary, target branches, or part markers to this list. Keep the `Part X of N`
-markers in request descriptions. If creation is incomplete, list successful
-requests and briefly explain which parts remain; if none succeeded, report the
-failure without inventing entries.
+### Successful requests
+
+- Start with one crisp headline describing the changes without a `Title:` prefix
+- Number every success from 1 in dependency order, even a single request
+- Repeat the repository name for each entry and use the actual title and URL
+- Put each URL on its own line and separate entries with a blank line
+- Omit Slack blocks, duplicate summaries, targets, and part markers from the list
+
+### Incomplete submissions
+
+- List successful requests and explain exactly which parts remain
+- Report failure without inventing entries if none succeeded

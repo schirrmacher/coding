@@ -5,7 +5,7 @@ description: Alias for propose. Present concrete design options for code APIs an
 
 # P
 
-Load the `propose` skill and follow its full workflow.
+Follow the full `propose` workflow.
 
-The shared instructions are in [propose](../propose/SKILL.md). If this entrypoint is an
-installed command copy, load `propose` from the available skills instead.
+- Load [propose](../propose/SKILL.md) from the neighboring skill
+- For an installed command copy, load `propose` from the available skills instead

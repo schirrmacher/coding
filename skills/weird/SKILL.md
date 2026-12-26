@@ -7,47 +7,44 @@ description: Rewrite wording that obscures its point through strange word choice
 
 Rewrite oddly formulated prose so its point is immediate.
 
-## Target
+## Context
 
-Resolve the target in this order:
+- Start with the named file or passage
+- Otherwise use text pasted or quoted in the request
+- For "sounds weird," use the most recent substantial prose in the conversation
+- Ask for the target if several candidates are plausible
 
-1. Use the file or passage the user names.
-2. Otherwise, use text pasted or quoted in the request.
-3. If the user only says that something "sounds weird," use the most recent substantial prose in the conversation.
-4. Ask for the target when more than one candidate is plausible.
+## Wording Protocol
 
-Edit a named file in place. Return a rewritten passage directly in chat.
+- Keep the original language, claim, emphasis, and deliberate voice
+- Preserve accurate technical terms, project vocabulary, and proper names
+- Retain facts, qualifications, negations, examples, and logical relationships
+- Preserve Markdown structure, links, code, commands, paths, and identifiers
+- Keep quoted text and citations intact
 
-## Method
+## Your task
 
-1. Infer the sentence's intended point from its surrounding context.
-2. Find wording that makes that point harder to recover:
-   - slang or an internet expression that does not suit the audience;
-   - a rare, invented, or surprising word where a familiar one is more exact;
-   - a forced metaphor, joke, or idiom that the reader must decode;
-   - vague language that gestures at the point instead of stating it;
-   - an abrupt shift in tone or level of formality;
-   - awkward syntax caused by choosing a striking formulation over a clear one.
-3. Replace the formulation with direct, familiar, specific language.
-4. Read the result in context. Preserve the claim, emphasis, and source language.
-5. If the original has two plausible meanings, do not guess. State the ambiguity and ask what the author means.
+1. **Recover the intended point**
+   - Read the sentence in context
+   - If two meanings fit, state the ambiguity and ask what the author means
+   - Avoid unsupported explanations, because they can change the author's position
 
-Prefer the smallest rewrite that makes the point clear. Repair the affected phrase or sentence before rewriting a whole paragraph.
+2. **Find what obscures the point**
+   - Check for slang, internet expressions, and shifts in register
+   - Look for unusual or invented words where familiar ones are more exact
+   - Flag forced metaphors, jokes, and idioms that readers must decode
+   - Identify vague wording or awkward syntax chosen for effect
 
-## Preserve
+3. **Repair the smallest passage**
+   - Prefer direct, familiar, specific language
+   - Fix the phrase or sentence before rewriting a paragraph
+   - Keep personality that reads clearly and avoid shortening for its own sake
+   - Read the result in context
 
-- Technical terms, project vocabulary, and proper names used correctly.
-- Deliberate voice when readers can understand it without extra decoding.
-- Facts, qualifications, negations, examples, and logical relationships.
-- Markdown structure, links, code, commands, paths, identifiers, quoted text, and citations.
-
-Do not shorten merely for brevity, flatten all personality, change the author's position, or add an explanation the source does not support.
-
-## Output
-
-Give the rewritten text without a preamble. Add a short note only when meaning remains ambiguous or a potentially deliberate expression needs the user's decision.
-
-For file edits, report the file changed and summarize the unclear formulations replaced.
+4. **Deliver the rewrite**
+   - Edit a named file in place and report the file and formulations changed
+   - Return a rewritten passage in chat without a preamble
+   - Add a short note only for ambiguity or a deliberate choice needing input
 
 ## Examples
 

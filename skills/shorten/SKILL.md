@@ -13,13 +13,15 @@ triggers:
 
 # Shorten
 
-## Purpose
+Shorten the selected prose once, using the requested level of information loss.
 
-Two things make text long: words that carry no meaning, and meaning the reader does not need. Cutting only the first buys little. Most bloated prose is not bloated because of the word "basically". It is bloated because it explains what the reader can already derive, repeats a pattern five times when one instance established it, narrates how the current state came to be, and buries its conclusion under the derivation that produced it.
+## Context
 
-So compress content first, prose second. Content decisions lose information on purpose; that is the point, and the reason the levels below exist.
-
-One-shot on a target the user points at, not a persistent output mode. After the rewrite, answer normally.
+- Rewrite named files in place, subject to the recovery rules below
+- Otherwise return only the shortened pasted or quoted text in chat
+- With no target, use the latest substantial summary, doc, plan, or explanation
+- Ask when two targets are equally plausible
+- Resume normal conversation after `/shorten` finishes
 
 ## Levels
 
@@ -31,102 +33,107 @@ One-shot on a target the user points at, not a persistent output mode. After the
 
 `tight` is the level for text that must stay complete: a spec, a contract, a checklist someone works through line by line.
 
-## Target
+## Compression Protocol
 
-Resolve in this order:
+### Scope and recovery
 
-1. **File path(s) given** → rewrite in place.
-2. **Text pasted or quoted in the message** → return the shortened version in chat, nothing else.
-3. **No target** → the most recent substantial prose in the conversation: the last summary, doc, plan, or explanation. If two candidates are equally plausible, ask instead of guessing.
+- Edit only prose, including comments and docstrings in targeted files
+- Leave code, tests, and configuration alone
+- At `hard` or `core`, rewrite committed, clean tracked files in place
+- Show untracked or uncommitted results first and confirm before lossy overwrites
+- Git can restore a committed version but cannot recover uncommitted content
 
-Before overwriting a file at `hard` or `core`: if it is git-tracked and committed, rewrite in place, because git is the undo. If it is untracked, or its current state is uncommitted, show the result and confirm first. A lossy rewrite with no recovery path is not a rewrite the user can accept afterwards.
+### Preserve byte-for-byte
 
-## Step 0: Fix the reader
+- Keep code blocks, inline code, shell commands, and file paths
+- Keep identifiers, API and function names, and error strings
+- Keep quotes, citations, numbers, units, and legal and license text
+- Never drop negations or qualifiers such as not, never, no, only, except
+- Never invent abbreviations (cfg, impl, req, fn) or replace words with arrows
 
-Name who reads this before cutting anything. "Derivable" has no meaning without a reader. What a maintainer reconstructs instantly, a new contributor cannot.
+### Leave at full length at every level
 
-Infer the audience from the document: a README addresses someone deciding whether to use the thing, a runbook addresses someone under time pressure at 3am, a design doc addresses a reviewer who will argue with it. When it is genuinely unclear, assume *a competent peer who knows the domain but has not read this document*, and say so in the report.
+- Security warnings and irreversible-action confirmations
+- Ordered procedures where removing connectives would make the order unclear
+- Passages that would admit a second reading after compression
+- Specifications, API contracts, legal text, and license text
+- Changelogs and audit trails
 
-## Step 1: Extract the core
+Shorten around these passages. Even `hard` and `core` must retain them in full.
 
-Read the whole target, then list every distinct claim it makes, one line each. Working state. Never output it.
+## Your task
 
-Do this before touching a sentence. Editing linearly cannot find redundancy that spans sections, and spanning redundancy is where the savings are.
+### 0. Identify the reader
 
-## Step 2: Order
+- At `tight`, go straight to step 4
+- Name the reader first, because "Derivable" depends on prior knowledge
+- Infer the audience from the document's purpose
+- If unclear, assume a competent domain peer new to this document and report it
 
-Rank the claims by decision impact: what would change someone's action, first.
+| Document | Likely reader |
+|---|---|
+| README | Someone deciding whether to use the project |
+| Runbook | An operator under time pressure at 3am |
+| Design document | A reviewer likely to challenge the proposal |
 
-- Conclusion before derivation.
-- Constraint before rationale.
-- What to do before why it works.
+### 1. Extract the core
 
-Ordering is itself compression. Once ranked, claims that restate each other land next to each other and become visible, and the bottom of the ranking is the cut list.
+- Read the entire target before editing to find repetition across sections
+- List every distinct claim on its own line for internal use only
 
-## Step 3: Omit
+### 2. Order by decision impact
 
-The governing rule: **cut what the reader can predict, keep what would surprise them.** Predictable text carries no information; the reader supplies it for free. Surprising text cannot be reconstructed from anything else, which is exactly why it is in the document.
+- Lead with the claims that most affect action
+- Put conclusions before derivations and constraints before rationales
+- Give instructions before explanations
+- Group restatements and consider the lowest-ranked claims for omission
 
-Cut a claim when it is:
+### 3. Omit what the reader can predict
 
-- **Derivable**: reconstructible from what remains plus domain knowledge.
-- **Inert**: nobody acts, decides, or believes differently without it.
-- **The Nth instance**: a pattern an earlier example already established. Keep one, cut the rest.
-- **Predictable rationale**: the "why" behind something no reader would question.
+- Cut claims derivable from what remains and the reader's domain knowledge
+- Cut inert claims that change no action, decision, or belief
+- Keep one example per established pattern
+- Drop the predictable "why" and explanations of familiar concepts
+- Omit rejected options in instructions unless readers would raise them again
 
-Concrete targets: roadmap preambles ("This document describes…"), closing recaps of the body, origin stories and process history, alternatives considered and rejected, definitions of terms the audience knows, enumerated cases a single rule subsumes, qualifications for situations the audience will never hit, transition sentences, future work with no owner.
+#### Candidates for removal
 
-Keep, at every level:
+- Roadmaps like "This document describes…", transitions, and closing recaps
+- Origin stories, process history, and rejected alternatives in instructions
+- Cases subsumed by a single rule and qualifications the audience never faces
+- Future work without an owner
 
-- **Sole carrier**: the only place a number, unit, version, path, identifier, or constraint appears.
-- **Negation, exception, precondition**: cutting "don't do X" reads as permission to do X.
-- **Ordering constraints** in a procedure.
-- **The counter-intuitive**: anything contradicting what the reader would otherwise assume. Highest-value content in any document, and the easiest to mistake for a digression because it interrupts the flow.
-- **Provenance** where credibility rests on it: citations, measured numbers, sources.
+#### Always retain
 
-Rejected alternatives are a judgment call, not an automatic cut. Drop them when the document is instructions; keep them when someone will otherwise re-propose the rejected thing.
+- The sole occurrence of a number, unit, version, path, identifier, or constraint
+- Exceptions, preconditions, and negations like "don't do X" that limit permission
+- Procedure ordering constraints
+- Surprising claims the reader could not reconstruct
+- Sources, citations, and measurements that establish credibility
 
-## Step 4: Reformulate
+### 4. Reformulate
 
-Write the survivors crisp. At `tight` this is the entire skill.
+Cut empty words like "basically" without changing the surviving claims.
 
-Cut the filler, hedging, and unverifiable adjectives the Plain style's `Cut` and `Vocabulary` sections list.
+- Use Plain's `Cut` and `Vocabulary` for hedges, filler, and unverifiable adjectives
+- Preserve the source language, lists, Markdown frontmatter, and links
+- At `tight` and `hard`, keep articles and complete grammatical sentences
+- Keep headings byte-exact at both levels, including emoji, to preserve anchors
+- At `core`, report any merged, rewritten, or dropped headings
 
-Keep:
+Only `core` may replace comparisons with operators.
 
-- Articles and complete grammatical sentences at `tight` and `hard`. No fragments, no telegraphic style. Only `core` may drop them.
-- Lists as lists. Do not fuse a list into a paragraph to save lines.
-- Markdown frontmatter and links.
-- Heading text byte-exact, emoji included, at `tight` and `hard`, because a heading is its own anchor and rewording one breaks every inbound link. `core` may merge, rewrite, or drop headings; when it does, say so in the report.
-- The source language. Never translate; compress the style, not the language.
-
-At `core` only, comparatives may become operators: "I'd rather review three small pull requests than one large one" → "3 small PRs > 1 large".
-
-## Never touch: byte-exact
-
-Code blocks and inline code, shell commands, file paths, identifiers, API and function names, error strings, quotes and citations, numbers and units, legal and license text.
-
-Never drop a negation: not, never, no, only, except. A flipped meaning costs far more than any word saved.
-
-Never invent abbreviations (cfg, impl, req, fn) and never substitute arrows for words. Both tokenize the same as what they replace, so there is zero saving, and the reader still has to decode them.
-
-## Do not compress
-
-Leave these at full length and shorten around them. At `hard` and `core` they are also ineligible for omission, whatever the tests say:
-
-- Security warnings.
-- Irreversible-action confirmations.
-- Ordered multi-step instructions where dropping connectives makes the order ambiguous.
-- Any passage whose compressed form is open to a second reading.
-- Text where completeness is the content: specifications, API contracts, legal and license text, changelogs, audit trails.
+"I'd rather review three small pull requests than one large one" → "3 small PRs > 1 large".
 
 ## Report
 
-Close with a report, and nothing else. Do not narrate tool calls while working.
+- Work without narrating tool calls and close with the report alone
+- Give before and after word counts and one line on text left uncompressed
+- At `hard` and `core`, add what was dropped
+- Name each dropped claim individually if a reasonable reader might want it back
+- End every lossy report with the `tight` rerun line
 
-At `tight`: before/after word count, plus one line naming anything deliberately left uncompressed.
-
-At `hard` and `core`, add what was dropped. A word count alone is not an honest report for a lossy transform:
+<example>
 
 ```
 412 → 138 words (−66%). Reader assumed: an operator running this service.
@@ -135,7 +142,7 @@ Left uncompressed: the data-loss warning under "Rollback".
 Rerun with /shorten tight to keep everything.
 ```
 
-Name a dropped claim individually whenever a reasonable reader might want it back. End every lossy report with the `tight` rerun line, because that is when the user discovers they wanted it.
+</example>
 
 ## Examples
 
@@ -153,7 +160,8 @@ After:
 >
 > Reads go through Redis with a 300 second TTL, set by `CACHE_TTL`. The cache is not invalidated on write, so a read can be stale for up to one TTL window.
 
-The origin story, the rejected alternatives, and the definition of Redis all went. The stale-read behavior led, because it is the one thing in the passage a reader would not have assumed.
+- Drop the history, rejected alternatives, and Redis definition
+- Keep the stale-read warning because readers may expect immediate invalidation
 
 **`core`, same input:**
 
@@ -173,8 +181,8 @@ The origin story, the rejected alternatives, and the definition of Redis all wen
 
 The warning stays as written. Compressing it trades a real safety margin for four words.
 
-## Boundaries
+## Attribution
 
-`/shorten` changes the named target only. It does not change how you talk afterwards, and it does not rewrite code, tests, or config. Prose only, including prose inside comments and docstrings when a file is the target.
-
-Style adapted from [Caveman](https://github.com/JuliusBrussee/caveman) (MIT), whose `lite` level is roughly this skill's `tight`. The content-level steps are not from it.
+- Style adapted from [Caveman](https://github.com/JuliusBrussee/caveman) (MIT)
+- Its `lite` level roughly matches `tight`
+- The content-level steps do not come from Caveman

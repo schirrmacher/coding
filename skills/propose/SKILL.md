@@ -13,44 +13,37 @@ triggers:
 
 # Propose
 
-Concrete design options.
+Present concrete design options before implementation and recommend one.
 
-## Purpose
+## Context
 
-Before committing to a direction, present 1-3 options as **code**. Let the snippet carry the design; strip the prose. The reader should be able to pick by reading the artifacts alone.
+- Accept `/propose <design question>`
+- Support `/p <design question>` and `/prop <design question>` as aliases
+- Offer alternatives when several designs are viable
+- Skip trivial designs or cases with only one reasonable option
+- Infer the closest mode unless the interpretations diverge widely
 
-## Modes
+Clarify an ambiguous design question before drafting.
 
-The artifact changes by what's being proposed; the structure does not.
+| Mode | Typical requests | Artifact |
+|---|---|---|
+| Code / API (default) | "what's the best way to..." or "how should I design..." | Caller usage |
+| Architecture | "propose an architecture", "how should we structure…", "service boundaries", "data flow", "how should this be structured", "where should X live" | ASCII diagram or file tree |
+| Naming | "propose a name", "what should we call…", "rename…", "name ideas", "suggest a name", "what should we call this", "propose a name for…" | Ranked names |
 
-- **Code / API** (default): usage snippets showing how the caller would write it
-- **Architecture**: a structural sketch: an ASCII diagram or file tree. Triggered by "propose an architecture", "how should we structure…", "service boundaries", "data flow"
-- **Naming**: a ranked list of candidate names. Triggered by "propose a name", "what should we call…", "rename…", "name ideas", "suggest a name"
+## Proposal Protocol
 
-If the phrasing is ambiguous, pick the matching mode; don't ask unless the modes diverge wildly.
+- Make the choice clear from the artifacts alone
+- Show 1–3 distinct code or architecture options and drop weaker alternatives
+- Expand "Option N" into the descriptive label `Option N: <what it is>`
+- Put essential tradeoffs inside the snippet as a one-line `// comment`
+- Omit tradeoff paragraphs and supporting prose
 
-## When to Use
+### Naming output
 
-1. **Manual invocation**: user types `/p <design question>`, `/prop <design question>`, or `/propose <design question>`
-2. **Pre-implementation**: "what's the best way to..." or "how should I design..."
-3. **Naming**: "what should we call this" or "propose a name for…"
-4. **Architecture**: "how should this be structured" or "where should X live"
-5. **Proactive**: when there are multiple viable shapes and you'd otherwise pick one silently
+Give 3–10 ranked candidates as plain bullets without notes.
 
-Skip if there's only one reasonable option or the design is trivial.
-
-## What It Produces
-
-**Code / Architecture**: 1-3 options. Each option is:
-
-- A numbered **label** that names its character (`Option N: <what it is>`, not just "Option N")
-- A **code artifact**: the usage snippet (Code) or sketch (Architecture). This is the whole option.
-
-No tradeoff sentences. No supporting paragraphs. If a cost matters, put it in a one-line `// comment` inside the snippet, never a prose block.
-
-Close with **Pick:**, one line giving the option and the deciding factor. Nothing more.
-
-**Naming**: a plain bullet list of 3-10 candidates, no notes:
+<example>
 
 ```
 ## Names for <thing>
@@ -62,60 +55,47 @@ Close with **Pick:**, one line giving the option and the deciding factor. Nothin
 **Pick:** `recommendedName`, deciding factor.
 ```
 
-## Workflow
+</example>
 
-### Step 1: Frame
+## Your task
 
-One line naming what's being designed, only if it isn't obvious from the artifacts. If the question is ambiguous, ask before drafting.
+1. **Frame the design**
+   - Add one opening line only when the artifacts leave the subject unclear
+   - Identify the language, framework, and libraries
+   - Check existing solutions and match local patterns unless divergence is justified
+   - Keep each option idiomatic to the stack
 
-### Step 2: Anchor in Stack Idioms
+   | Stack | Prefer |
+   |---|---|
+   | React | Hooks and composition before class wrappers |
+   | Go | Small interfaces and errors as values, without exceptions |
+   | Rust | Traits and ownership before runtime checks |
+   | TypeScript | Discriminated unions before string enums |
+   | Python | Context managers, dataclasses, and async in an async stack |
 
-Identify the language, framework, and libraries in play. Each option must be **idiomatic to that stack**.
+2. **Generate distinct alternatives**
+   - Vary meaningful design decisions beyond cosmetics
+   - For names, search casing, abbreviation, and prefix and suffix families
+   - Check `xFor`, `xBy`, `handle*`, and `on*` and match unless asked to diverge
 
-- React → hooks and composition before class wrappers
-- Go → small interfaces, errors as values, no exceptions
-- Rust → traits and ownership before runtime checks
-- TypeScript → discriminated unions before string enums
-- Python → context managers, dataclasses, async if already async
+   | Mode | Decisions to vary |
+   |---|---|
+   | Code | Positional arguments, options object, builder. Sync, streaming, callback. Function, class, module. Explicit config, convention, inference. General or specialized interfaces. |
+   | Architecture | Monolith or services. Sync calls, queues, event streams. Shared or per-service stores. Library, sidecar, service. |
+   | Naming | Verb or noun first, domain or generic, suffix family or bare name |
 
-Check the repo for existing patterns first. If the codebase already solves similar problems a certain way, match it unless there's a real reason to diverge.
-
-### Step 3: Generate Distinct Shapes
-
-Options must differ on a meaningful axis, not cosmetics.
-
-*Code:* positional args vs options object vs builder · sync vs streaming vs callback · free function vs class vs module · explicit config vs convention vs inference · one general interface vs several specific ones
-
-*Architecture:* monolith vs split services · sync call vs queue vs event stream · shared database vs per-service storage · library vs sidecar vs service
-
-*Naming:* grep for casing, prefix/suffix families (`xFor`, `xBy`, `handle*`, `on*`), abbreviation policy. Match existing patterns unless asked to diverge. Generate 3–10 candidates on a real axis (verb-first vs noun-first, domain vs generic, suffix family vs bare name).
-
-Cap at 3 for code/architecture. If more come to mind, drop the weakest.
-
-### Step 4: Show the Code
-
-Lead each option with its code artifact: the caller's snippet (Code) or the diagram/tree (Architecture). This is the option. No framing prose around it.
-
-**Naming mode** ends here: a plain bullet list of candidates, then the **Pick** line.
-
-### Step 5: Pick
-
-One line. The option and the deciding factor. Leaving the choice open pushes the work back to the user.
-
-## Principles
-
-1. **Code, not prose**: the snippet is the proposal; everything else is noise
-2. **Costs go in comments**: if a tradeoff matters, it's a one-line `//` inside the snippet, never a paragraph
-3. **Idiomatic to the stack**: every option looks native; match repo patterns before importing outside ones
-4. **Distinct shapes**: options differ on a real axis, not cosmetics
-5. **At most three**: more options dilute the decision (naming: 3–10 candidates)
-6. **Always pick**: one line naming the option and the deciding factor
+3. **Show the options and pick**
+   - Put the caller snippet or structural sketch directly under each numbered label
+   - For naming, give only the candidate list before the recommendation
+   - Close with **Pick:** and one line naming the choice and deciding factor
 
 ## Examples
 
 **Input**: `/propose how should the new HTTP client handle retries?`
 
 **Output**:
+
+<example>
 
 ````markdown
 ## HTTP retry handling
@@ -150,9 +130,13 @@ const report = await client.get('/reports/heavy', { retry: { attempts: 0 } })
 **Pick:** Default with override. Most calls stay terse; outliers opt out without a second client.
 ````
 
+</example>
+
 **Input**: `/propose API for feature flag checks in TypeScript`
 
 **Output**:
+
+<example>
 
 ````markdown
 ## Feature flag API
@@ -178,9 +162,13 @@ if (Flags.CheckoutV2.isEnabled({ userId })) {
 **Pick:** Generated constants if codegen already runs; otherwise string key with a lint rule pinning valid names.
 ````
 
+</example>
+
 **Input**: `/propose a name for the function that resolves a user's effective permissions across roles and overrides`
 
 **Output**:
+
+<example>
 
 ````markdown
 ## Names for permission resolution function
@@ -194,9 +182,13 @@ if (Flags.CheckoutV2.isEnabled({ userId })) {
 **Pick:** `effectivePermissionsFor`, which names the concept and fits the `rolesFor` / `overridesFor` suffix family.
 ````
 
+</example>
+
 **Input**: `/propose an architecture for the new ingestion pipeline`
 
 **Output**:
+
+<example>
 
 ````markdown
 ## Ingestion pipeline architecture
@@ -227,9 +219,13 @@ if (Flags.CheckoutV2.isEnabled({ userId })) {
 **Pick:** Queue between intake and processing. It decouples intake from variable enrichment cost without the tax of stage-per-service; split further later if one stage bottlenecks.
 ````
 
+</example>
+
 **Input**: `/propose how to expose pagination on the list endpoints`
 
 **Output**:
+
+<example>
 
 ````markdown
 ## Pagination shape
@@ -256,3 +252,5 @@ GET /api/users?limit=20&cursor=eyJpZCI6NDB9
 
 **Pick:** Cursor. The list endpoints are append-mostly feeds; nobody needs random-access paging and the perf curve stays flat.
 ````
+
+</example>

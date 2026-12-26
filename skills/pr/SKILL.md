@@ -5,8 +5,7 @@ description: Alias for mr. Create one pull or merge request, or an approved chai
 
 # PR
 
-Load the `mr` skill and follow its full workflow, including its submission summary
-format. Both names support GitHub and GitLab.
+Follow the full `mr` workflow and submission summary format for GitHub or GitLab.
 
-The shared instructions are in [mr](../mr/SKILL.md). If this entrypoint is an
-installed command copy, load `mr` from the available skills instead.
+- Load [mr](../mr/SKILL.md) from the neighboring skill
+- For an installed command copy, load `mr` from the available skills instead
