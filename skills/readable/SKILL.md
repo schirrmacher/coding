@@ -12,37 +12,37 @@ triggers:
 
 # Readable
 
-Improve the requested code in place and give the user a brief report of the changes and validation.
+Improve code readability in place and briefly report changes and validation.
 
 ## Context
 
-- Use the file, snippet, or code reference supplied in Additional Focus and the conversation
-- Read surrounding code for naming conventions, dependencies, and execution semantics
-- Treat the examples as language-neutral pseudocode; use the target language's syntax when editing
+- Use the file, snippet, or reference in Additional Focus or the conversation
+- Read nearby code for local names, dependencies, and execution semantics
+- Treat examples as pseudocode and edit in the target language
 
 ## Readability Protocol
 
-- CRITICAL: Preserve behavior, including values, conditions, evaluation order, side effects, branch precedence, and fallback behavior
-- Preserve public contracts, serialized values, and observable declaration or iteration order, because callers can depend on them
-- Keep edits within the requested scope, because unrelated cleanup makes the intended change harder to review
-- Prefer the smallest clarifying change, because unnecessary helpers and comments add reading effort
+- CRITICAL: Preserve behavior, values, conditions, and evaluation order
+- Keep side effects, iteration order, branch precedence, and fallbacks intact
+- Preserve public contracts, serialized values, and visible declaration order
+- Stay within scope so unrelated cleanup does not obscure the requested edit
+- Prefer the smallest change that clarifies the code
 
-## Your Task
+## Your task
 
 ### 1. Inspect
 
-- Read the target and its surrounding code before editing, because local conventions and dependencies constrain safe changes
-- Identify the specific obstacles to following the code, because applying every transformation mechanically can reduce clarity
+- Read the target and surrounding code before editing
+- Identify specific obstacles to following the code
+- Select only useful transformations, because mechanical edits can obscure intent
 
 ### 2. Transform
 
-Apply the relevant transformations below. Keep their changes consistent with the Readability Protocol.
-
 #### Flatten Nesting
 
-- Lift terminating branches into guard clauses, because that keeps the main path at the base indentation level
-- Check match arms and destructuring fallbacks as well as ordinary branches, because a substantive exit arm can hide control flow inside a value binding
-- Keep required work inside its guard before the exit, because lifting the exit alone can skip side effects
+- Lift terminating branches into guards to keep the main path at base indentation
+- Check match arms and destructuring fallbacks for hidden exits
+- Keep required work inside its guard before exiting to preserve side effects
 
 <example>
 
@@ -77,9 +77,10 @@ process(value)
 
 #### Extract Inline Complexity
 
-- Name inline literals, nested structures, or closures when they obscure the surrounding call, because separating construction from use makes the call easier to scan
-- Prefer a local variable for a value used once, because it names the value without adding another place to navigate
-- Use a helper when it is reused, needs a name in stack traces, or prevents renewed nesting; otherwise keep cohesive construction close to use
+- Name literals, nested structures, or closures that obscure a surrounding call
+- Prefer a local variable for a single use so readers can stay at the call site
+- Use helpers for reuse, stack trace names, or avoiding renewed nesting
+- Otherwise keep related construction close to use
 
 <example>
 
@@ -113,8 +114,8 @@ emit(runtime, agentEnd)
 #### Rename for Clarity
 
 - Replace ambiguous names with names that explain their role in context
-- Match the surrounding vocabulary and abstraction level, because readers carry those meanings between nearby statements
-- Keep names concise where context already supplies meaning, because repeated context adds scanning effort
+- Match nearby vocabulary and abstraction levels to preserve familiar meanings
+- Keep names concise where context already supplies meaning
 
 <example>
 
@@ -146,9 +147,10 @@ fn convertedTotal(items, exchangeRate) {
 
 #### Group by Cohesion
 
-- Keep related statements together and use blank lines between signature, preparation, decision, and action, because each is a distinct reading step
-- Separate long multiline signatures from their bodies and substantial expressions from following control flow, because dense preparation can hide the next decision
-- Separate completed guards from subsequent work and keep compact actions together, because spacing every statement fragments the flow
+- Keep related statements together
+- Use blank lines between signature, preparation, decision, and action
+- Separate long signatures from bodies and large expressions from later branches
+- Separate completed guards from later work but keep compact actions together
 
 <example>
 
@@ -195,12 +197,14 @@ fn selectTool(
 
 #### Keep Only Informative Comments
 
-- Default to no comments. Keep a comment only when removing it would lose useful information that cannot readily be derived from the code.
-- Delete restatements, obvious explanations, decorative dividers, and conversation or edit history, because they add reading effort without information
-- Ground retained comments in verified context and keep them concise. NEVER invent a rationale to rescue a redundant comment, because that gives future readers false information.
-- Preserve required documentation, legal notices, and functional directives, because their obligations or effects extend beyond explaining code
+- Default to no comment unless readers would lose useful, non-obvious information
+- Delete restatements, obvious explanations, dividers, and conversation history
+- Remove edit history and keep useful comments concise
+- NEVER invent a rationale, because it misleads future readers
+- Preserve required documentation, legal notices, and functional directives
 
-Apply the same usefulness test to reasons, warnings, references, and API documentation. Judge API information from the caller's perspective, because callers need not know the implementation.
+Apply the same test to reasons, warnings, references, and API docs.
+Judge API information from the caller's perspective.
 
 <example>
 
@@ -229,9 +233,10 @@ for batch in items.chunks(100) {
 
 #### Organize Enum-Like Declarations
 
-- Keep small enums compact, because blank lines can fragment a list that is already easy to scan
-- Group larger declarations when their members form meaningful categories, because those boundaries help readers find related cases
-- Order enum members, union variants, and lists of cases by domain meaning: core, supporting, then exceptional cases. Preserve observable ordering, because changing it can alter iteration, serialization, or precedence.
+- Keep small enums compact for easy scanning
+- Group larger declarations by meaning so readers can locate related cases
+- Order enum members, union variants, and cases as core, supporting, exceptional
+- Preserve observable order to protect iteration, serialization, and precedence
 
 <example>
 
@@ -279,9 +284,10 @@ enum DocumentAction {
 
 #### Separate Case Implementations
 
-- Consolidate each case’s preparation and action when selection stays stable and moved locals are not needed afterward, because one branch then tells the whole case
-- Use early returns for independent cases and explicit branches for cases that rejoin, because shared work must remain reachable
-- Keep independent conditions independent, because combining them into exclusive branches can skip applicable actions
+- Group setup with action if selection is stable and moved locals end there
+- Return early for independent cases
+- Use explicit branches for cases that rejoin so shared work remains reachable
+- Keep independent conditions separate to avoid skipping applicable actions
 
 <example>
 
@@ -320,9 +326,9 @@ recordCompletion()
 
 #### Order Deliberately
 
-- Review ordering after the other transformations, because the final structure reveals which details belong together
-- Place essential configuration and construction before public operations, followed by internal helpers, because readers need context before implementation details
-- Arrange function bodies as configuration, guards, main work, and completion where dependencies permit, because readers can then follow the main path without jumping between concerns
+- Review order last, once the final structure shows which details belong together
+- Put configuration and construction before public operations, then helpers
+- Where dependencies allow, order bodies by setup, guards, main work, completion
 
 <example>
 
@@ -358,10 +364,10 @@ fn buildHeaders(token) {
 
 ### 3. Verify and Report
 
-- Review the diff against the Readability Protocol, because a clearer layout can still conceal a behavior change
-- Check names, grouping, and comments for consistency with the surrounding code
-- Run checks appropriate to the changes and state any gaps, because an unperformed check provides no evidence
-- Report in at most three bullets covering changes, validation, and limitations
+- Compare the diff against the Readability Protocol for behavior changes
+- Check names, grouping, and comments against nearby code
+- Run applicable checks and state any gaps
+- Cover changes, validation, and limitations in at most three bullets
 
 ## Additional Focus
 

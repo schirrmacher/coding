@@ -10,21 +10,33 @@ triggers:
 
 # Commit Name
 
-Git commit generator.
+Write a concise message from the conversation and commit the staged changes.
 
-## Purpose
+## Context
 
-Generate a commit message from the conversation context and commit staged files. Produce a subject line and a minimal body. The body gives the reader the **why**. The diff already shows the what.
+- Use `/commit-name` after staging changes
+- Handle "commit changes" or "write a commit message"
+- Recognize "commit this" or "save my work"
 
-## When to Use
+## Message Protocol
 
-1. **Manual invocation**: user types `/commit-name` after staging changes
-2. **Post-task**: user asks to "commit changes" or "write a commit message"
-3. **Proactive**: user says "commit this" or "save my work"
+### Subject
 
-## What It Produces
+- Describe the outcome in one lowercase line of at most 50 characters
+- Use the imperative "add feature" in place of "added feature"
+- Omit scope prefixes, emojis, and the trailing period
 
-A git commit with the following message format:
+### Body
+
+- Explain only what the diff leaves unclear, especially why the change matters
+- Keep the body to five bullets at most
+- Express one change per single-line bullet of at most 80 characters
+- Split or cut long bullets instead of wrapping or nesting them
+- Avoid multi-clause sentences
+
+### Message format
+
+<example>
 
 ```
 <subject>
@@ -34,42 +46,29 @@ A git commit with the following message format:
 - <change 3>
 ```
 
-- **Subject**: one short line, max 50 characters, lowercase, imperative mood, no period
-- **Body**: max 5 bullets, each a **single line** ≤80 characters, only what is not obvious from the diff. No wrapping, no sub-bullets, no multi-clause sentences. One crisp change per bullet. If a bullet needs a second line, it is doing too much. Split it or cut it.
+</example>
 
-## Workflow
+## Your task
 
-### Step 1: Read Context
+1. **Read context**
+   - Review the conversation for what changed and why
+   - Check `git diff --staged` to see what will be committed
 
-- Review the conversation to identify what was done and why
-- Check `git diff --staged` to see what will be committed
+2. **Compose the message**
+   - Write the subject and up to three body bullets
+   - Use fewer bullets when the diff speaks for itself
+   - Use natural language in both subject and body where meaning stays clear
+   - Drop CLI prefixes such as `--` and describe the option as a flag
 
-### Step 2: Compose Message
-
-- Write a subject line that describes the outcome
-- Write up to 3 body bullets summarizing non-obvious changes
-- Rewrite code-shaped task wording as natural language in both the subject and body
-- Keep it brief. If the diff speaks for itself, use fewer bullets
-
-### Step 3: Commit
-
-- Run `git commit` with the composed message
-- Do **not** add a co-author line
-
-## Principles
-
-1. **Imperative mood**: "add feature", not "added feature"
-2. **Outcome over activity**: describe what changed, not what you did
-3. **Brevity**: only include what the diff does not already say. Each bullet stays one short line, max 5 total
-4. **No decoration**: no scope prefixes, no emojis, no trailing period
-5. **Natural language**: when the meaning stays clear, remove code notation copied from the task or diff. Omit CLI prefixes such as `--` and describe the option as a flag
-6. **No co-author**: do not add coding agent attribution
+3. **Commit**
+   - Run `git commit` with the composed message
+   - Omit co-author lines and coding agent attribution
 
 ## Examples
 
-**Input**: User added input validation to a form component
+### User added input validation to a form component
 
-**Output**:
+<example>
 
 ```
 add input validation to signup form
@@ -78,9 +77,11 @@ add input validation to signup form
 - show inline error on blur
 ```
 
-**Input**: User fixed a race condition in the cache layer
+</example>
 
-**Output**:
+### User fixed a race condition in the cache layer
+
+<example>
 
 ```
 fix race condition in cache invalidation
@@ -89,10 +90,14 @@ fix race condition in cache invalidation
 - add staleness check before serve
 ```
 
-**Input**: User added the `--instruction` research direction flag
+</example>
 
-**Output**:
+### User added the `--instruction` research direction flag
+
+<example>
 
 ```
 add instruction research direction flag
 ```
+
+</example>

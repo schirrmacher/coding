@@ -11,23 +11,26 @@ triggers:
 
 # Change Summary
 
-Change description generator.
+Explain what changed and why using the project's own vocabulary.
 
-## Purpose
+## Context
 
-Generate a change summary that states **what changed and why** in the words the project already uses. Describe features and interfaces, not implementation.
+- Use `/change-summary` before opening a merge request
+- Handle "summarize changes", "write a PR description", or a branch summary
+- Recognize "I need a summary for this branch"
+- Write for a reviewer who has seen neither the conversation nor the diff
+- Make each bullet stand alone
 
-The reader is a reviewer who has not seen the conversation and has not read the diff. Every bullet must stand on its own.
+## Summary Protocol
 
-## When to Use
+- Describe features and public interfaces in terms found in the project
+- Use one name per concept throughout so reviewers can find it in the codebase
+- Leave files, refactoring notes, and internal method names to the diff
+- Keep the entire summary under 30 lines
 
-1. **Manual invocation**: user types `/change-summary` before opening a merge request
-2. **Post-feature**: user asks to "summarize changes" or "write a PR description"
-3. **Proactive**: user says "I need a summary for this branch"
+### Output template
 
-## What It Produces
-
-A markdown summary wrapped in a 4-backtick code block so inner 3-backtick fences for each example render correctly when pasted:
+<example>
 
 `````
 ````markdown
@@ -53,102 +56,93 @@ A markdown summary wrapped in a 4-backtick code block so inner 3-backtick fences
 ````
 `````
 
-Each inner example MUST be wrapped in its own triple-backtick fence with a language tag (e.g. `http`, `json`, `bash`, `ts`, `py`). Do not paste raw snippets without fences, because they will not render as code.
+</example>
 
-## Workflow
+## Your task
 
-### Step 1: Collect the Project's Vocabulary
+1. **Collect the project's vocabulary**
+   - Read the diff for types, functions, endpoints, keys, flags, and error messages
+   - Find domain nouns in the README and documentation headings
+   - Read `git log --oneline -30` for how past changes were phrased
 
-Before writing a single bullet, gather the terms the project already uses. A reviewer who searches the codebase for your wording must find it.
+2. **Analyze the context**
+   - Identify features and problems solved from the conversation
+   - Check the log and diffs for the full scope
+   - Identify new endpoints, public interface changes, and user-facing behavior
 
-- Read the diff for the names the change introduces or touches: types, functions, endpoints, config keys, CLI flags, error messages
-- Read the README and any docs headings for the domain nouns
-- Read `git log --oneline -30` for how past changes were phrased
-- IMPORTANT: If a concept already has a name in the project, use that name everywhere in the summary. Never introduce a synonym, and never rename a concept mid-summary
+3. **Draft the summary**
+   - Name the outcome in an imperative title of at most 60 characters
+   - Write 3–5 purpose bullets on the problem, gained capability, and why it matters
+   - Give each feature or interface change one bullet
+   - Write 2–3 copy-pasteable snippets showing public interface usage
 
-### Step 2: Analyze Context
+4. **Format the output**
+   - Enclose the summary in a four-backtick fence tagged `markdown` (` ````markdown `)
+   - Give each snippet its own triple-backtick fence so it renders as code
+   - Use the appropriate language tag, such as `http`, `json`, `bash`, `ts`, or `py`
+   - Verify the line limit and omit trailing periods from bullets
 
-- Review the conversation to identify features implemented and problems solved
-- Check git log and diffs to understand the full scope of changes
-- Identify public interface changes, new endpoints, or user-facing behavior
-
-### Step 3: Draft Summary
-
-- Write a title that names the outcome, max 60 characters, imperative mood
-- Write 3-5 purpose bullets: the problem, what the change enables, why it matters
-- List each feature or interface change as one bullet
-- Write 2-3 snippets showing usage of new or changed interfaces
-
-### Step 4: Format Output
-
-- Wrap the entire summary in a 4-backtick fence tagged `markdown` (` ````markdown `)
-- Wrap each example snippet in its own 3-backtick fence with the appropriate language tag (`http`, `json`, `bash`, `ts`, `py`, etc.)
-- Never leave example code as bare text. Every snippet must be inside a fenced block
-- Verify the summary is under 30 lines
-- Ensure examples are copy-pasteable and show the public interface
-
-### Step 5: Check Every Bullet
-
-Reject and rewrite any bullet that fails one of these:
-
-1. States exactly one fact a reviewer can verify against the diff
-2. Names a project term, marked in backticks when it is an identifier
-3. Runs 14 words or fewer
-4. Contains no word from the Plain style's banned vocabulary
-5. Carries no adjective that cannot be checked, such as "fast", "robust", "clean", "simple"
-
-## Bullet Form
-
-- No trailing periods
-- Purpose bullets state a problem or a gained capability, never the work performed
-
-DO NOT list files, internal method names, or refactoring notes. The reviewer reads the diff for those, and the summary loses its purpose as a standalone description.
+5. **Rewrite any bullet that fails these checks**
+   - State one fact verifiable against the diff
+   - Name a project term and put identifiers in backticks
+   - Use at most 14 words
+   - Exclude the Plain style's banned vocabulary
+   - Remove unverifiable adjectives such as "fast", "robust", "clean", "simple"
 
 ## Bad and Good Bullets
 
 Bad (rejected):
 
+<example>
+
 ```
 - Refactored the auth stuff to be more robust
 ```
+
+</example>
 
 (Names no interface, no verifiable fact, two unverifiable adjectives.)
 
 Good:
 
+<example>
+
 ```
 - `/auth/refresh` invalidates the old refresh token when it issues a new one
 ```
 
+</example>
+
 Bad (rejected):
+
+<example>
 
 ```
 - Wired up pagination and made the list endpoints way faster
 ```
 
+</example>
+
 (Two facts in one bullet, informal wording, unmeasured claim.)
 
 Good:
+
+<example>
 
 ```
 - Every list endpoint accepts `cursor` and `limit`
 - `limit` defaults to 25 and is capped at 100
 ```
 
-## Principles
-
-1. **Outcome over work**: the title names what the reader gets, not what was done
-2. **Project vocabulary**: every term in the summary appears in the code or docs
-3. **One fact per bullet**: verifiable against the diff, in 14 words or fewer
-4. **No internals**: no file lists, no refactoring notes, no internal method names
-5. **Copy-pasteable examples**: show the public interface, not implementation
-6. **Brevity**: entire summary under 30 lines
+</example>
 
 ## Examples
 
 **Input**: "Summarize the auth feature I just built"
 
 **Output**:
+
+<example>
 
 `````markdown
 ````markdown
@@ -186,9 +180,13 @@ Authorization: Bearer <access_token>
 ````
 `````
 
+</example>
+
 **Input**: "PR description for the pagination changes"
 
 **Output**:
+
+<example>
 
 `````markdown
 ````markdown
@@ -226,3 +224,5 @@ GET /api/users?limit=10&cursor=abc123
 ```
 ````
 `````
+
+</example>

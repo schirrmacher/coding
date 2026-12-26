@@ -9,55 +9,49 @@ triggers:
 
 # Commit
 
-Style-matched commit. Delegates to `commit-name`.
+Match the repository's commit style and delegate the commit to `commit-name`.
 
-## Purpose
+## Context
 
-`commit-name` writes good commit messages in a fixed house style. This skill adds one step in front: **read the repo's own history**, summarise the convention, then invoke `commit-name` with that style as a constraint so the resulting message fits in.
+- Use `/commit` after staging changes, or for "commit this" or "commit staged"
+- Read the repository's own history before composing a style brief
 
-## When to Use
+## Commit Protocol
 
-- User types `/commit` after staging changes
-- User says "commit this", "commit staged", or similar
+- Override the default tense, casing, prefixes, and body shape with local style
+- Keep at most five short, single-line bullets even if past bodies run long
+- NEVER add `Co-Authored-By: Claude` or similar, because it misstates authorship
+- Leave message composition and `git commit` to `commit-name`
 
-## Workflow
+## Your task
 
-### Step 1: Detect the Style
+### 1. Detect the style
 
-Run:
+- Run the command below and identify the dominant pattern in the latest ~5 commits
+- Summarize the conventions in one paragraph
+
+<example>
 
 ```sh
 git log -n 20 --pretty=format:'%s%n%b%n---'
 ```
 
-Identify the dominant pattern across the most recent ~5 commits:
+</example>
 
-- **Tense**: imperative / past / present
-- **Casing**: lowercase, Sentence case, Title Case
-- **Prefixes**: Conventional Commits (`feat:`, `fix:`), ticket IDs, scopes, or none
-- **Subject length**: typical character count
-- **Body**: absent, bullets, prose, or trailers (the *shape*, not the length)
-- **Punctuation**: trailing period or not
+| Feature | Look for |
+|---|---|
+| Tense | Imperative, past, present |
+| Casing | Lowercase, sentence case, title case |
+| Prefixes | Conventional Commits (`feat:`, `fix:`), ticket IDs, scopes, or none |
+| Subject | Typical character count and trailing punctuation |
+| Body | Absent, bullets, prose, or trailers |
 
-Write this down as a one-paragraph style brief.
+### 2. Hand off to commit-name
 
-**Match style, not verbosity.** Detection covers tense, casing, prefixes, and body shape. It does **not** license long messages. Even if the history has sprawling multi-line bullets, the new message stays crisp, at most 5 single-line bullets, as enforced by `commit-name`.
-
-### Step 2: Hand Off to commit-name
-
-Invoke the `commit-name` skill and pass the style brief as an override, e.g.:
+- Invoke `commit-name` with the style brief as an override
 
 > Use the commit-name skill. Match this repo's existing style instead of the default: <style brief>. Do not add Claude as co-author.
 
-`commit-name` then composes the message and runs `git commit`.
+### 3. Verify the commit
 
-### Step 3: Verify
-
-After the commit, run `git log -1` and confirm the new subject visually matches its neighbours.
-
-## Principles
-
-1. **Mimic, don't impose.** The repo's style wins over the default, but only for tense, casing, prefixes and shape, never for length.
-2. **Crisp beats conforming.** Match the house style without inheriting its verbosity. Bullets stay short even if history's don't.
-3. **Delegate.** Composing and committing stays in `commit-name`. This skill only contributes the style detection.
-4. **No AI attribution.** Never add `Co-Authored-By: Claude` or similar.
+- Run `git log -1` and check that the new subject matches its neighbors
